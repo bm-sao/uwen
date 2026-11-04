@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>U-WEN</title>
+<!-- ===== แก้บรรทัดเดียว: วางลิงก์เว็บแอประบบเวร (ลงท้าย /exec) ===== -->
+<script>var WEBAPP_URL = 'วางลิงก์เว็บแอปตรงนี้';</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="U-WEN">
+<meta name="application-name" content="U-WEN">
+<meta name="theme-color" content="#1E3A8A">
+<style>
+  html,body{margin:0;height:100%;background:radial-gradient(circle at 30% 20%,#1E40AF,#0B1437 60%,#020617);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  .w{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;box-sizing:border-box}
+  img{width:132px;height:132px;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}
+  .t{font-size:15px;opacity:.85}
+  a.b{display:none;margin-top:6px;background:linear-gradient(120deg,#FCD34D,#D97706);color:#0B1437;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:14px}
+  .tip{display:none;max-width:340px;font-size:14px;line-height:1.6;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:12px 14px}
+</style>
+</head>
+<body>
+<div class="w">
+  <img src="icon-512.png" alt="U-WEN">
+  <div class="t" id="t">กำลังเปิดระบบรายงานเวรประจำวัน…</div>
+  <a class="b" id="b" href="#">เปิดระบบ U-WEN</a>
+  <div class="tip" id="tip"></div>
+</div>
+<script>
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) { e = null; } }
+(function () {
+  var ok = /^https:\/\/script\.google\.com\/.+\/exec/.test(WEBAPP_URL);
+  var b = document.getElementById('b'), t = document.getElementById('t'), tip = document.getElementById('tip');
+  if (!ok) { t.textContent = 'ยังไม่ได้ใส่ลิงก์เว็บแอปในไฟล์ index.html'; return; }
+  b.href = WEBAPP_URL;
+  /* เปิดหน้านี้ครั้งแรก (มี ?add) = โหมดเพิ่มไอคอน ไม่เด้งไประบบทันที */
+  if (/[?&]add\b/.test(location.search)) {
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    t.textContent = 'เพิ่มไอคอน U-WEN บนหน้าจอโฮม';
+    tip.innerHTML = ios ? 'แตะปุ่ม <b>แชร์</b> ด้านล่าง → <b>เพิ่มไปยังหน้าจอโฮม</b> → <b>เพิ่ม</b>' :
+      'แตะเมนู <b>⋮</b> มุมขวาบน → <b>ติดตั้งแอป</b> (หรือ <b>เพิ่มลงในหน้าจอหลัก → ติดตั้ง</b>) · ถ้าเลือก "สร้างทางลัด" ไอคอนจะมีโลโก้ Chrome';
+    window.addEventListener('beforeinstallprompt', function (ev) { ev.preventDefault(); var ib = document.createElement('a'); ib.className = 'b'; ib.style.display = 'inline-block'; ib.href = '#'; ib.textContent = 'ติดตั้งแอป U-WEN'; ib.onclick = function (x) { x.preventDefault(); ev.prompt(); }; b.parentNode.insertBefore(ib, b); b.style.display = 'none'; });
+    tip.style.display = 'block'; b.style.display = 'inline-block';
+    /* ลบ ?add ออกจากลิงก์ เพื่อให้ไอคอนที่เพิ่มแล้วเปิดเข้าระบบทันที */
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    return;
+  }
+  b.style.display = 'inline-block';
+  setTimeout(function () { location.replace(WEBAPP_URL); }, 250);
+})();
+</script>
+</body>
+</html>
