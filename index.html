@@ -66,7 +66,7 @@ if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.j
   if (!canFrame || /[?&]direct\b/.test(q)) { b.style.display = 'inline-block'; setTimeout(function () { location.replace(WEBAPP_URL); }, 250); return; }
 
   /* ---------- 7.8.2 เปิดระบบภายในแอป โดยไม่ส่งข้อมูลบัญชี Google (แก้ปัญหาหลายบัญชี) ---------- */
-  var KEYS = ['dutyToken', 'dutySess', 'dutyBoot', 'dutyFontScale', 'printSign'], P = 'uw_';
+  var KEYS = ['dutyToken', 'dutySess', 'dutyBoot', 'dutyFontScale', 'printSign', 'hotline'], P = 'uw_';
   var ls = { get: function (k) { try { return localStorage.getItem(P + k); } catch (e) { return null; } },
     set: function (k, v) { try { if (v == null) localStorage.removeItem(P + k); else localStorage.setItem(P + k, String(v)); } catch (e) { e = null; } } };
   var f = document.createElement('iframe');
