@@ -6,6 +6,7 @@
 <title>U-WEN</title>
 <!-- ===== แก้บรรทัดเดียว: วางลิงก์เว็บแอประบบเวร (ลงท้าย /exec) ===== -->
 <script>var WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwUuqeJ5aJOtMqzLa_DNydvF9X6n6F8-J_9su2-TSdq1rROaR756bbJBL4VKdpFcsSb/exec';</script>
+<link rel="preconnect" href="https://script.google.com">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -92,12 +93,14 @@ if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.j
     if (d.uwen === 'hello') {
       var items = {}; KEYS.forEach(function (k) { var v = ls.get(k); if (v != null) items[k] = v; });
       ev.source.postMessage({ uwen: 'data', items: items }, ev.origin);
+    } else if (d.uwen === 'ready') {
       w.classList.add('gone');
     } else if (d.uwen === 'set' && KEYS.indexOf(d.k) >= 0) {
       ls.set(d.k, d.v == null ? null : String(d.v).slice(0, 200000));
     }
   });
-  f.addEventListener('load', function () { setTimeout(function () { w.classList.add('gone'); }, 1500); });
+  /* ระบบรุ่นเก่าที่ไม่ส่งสัญญาณพร้อม: ปิดภาพเปิดแอปหลังโหลดเสร็จ */
+  f.addEventListener('load', function () { setTimeout(function () { w.classList.add('gone'); }, 4000); });
   /* โหลดนานผิดปกติ: เสนอปุ่มเปิดแบบเดิม */
   setTimeout(function () { if (!w.classList.contains('gone')) { b.style.display = 'inline-block'; b.textContent = 'เปิดในเบราว์เซอร์แทน'; b.href = WEBAPP_URL; } }, 15000);
   f.src = WEBAPP_URL;
