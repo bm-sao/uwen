@@ -17,27 +17,42 @@
 <meta name="theme-color" content="#1E3A8A">
 <style>
   html,body{margin:0;height:100%;background:radial-gradient(circle at 30% 20%,#1E40AF,#0B1437 60%,#020617);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
-  .w{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;box-sizing:border-box;transition:opacity .35s}
+  .w{position:fixed;inset:0;z-index:2;background:radial-gradient(circle at 30% 20%,#1E40AF,#0B1437 60%,#020617);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;box-sizing:border-box;transition:opacity .35s}
   .w.gone{opacity:0;pointer-events:none}
   img{width:132px;height:132px;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}
-  .t{font-size:15px;opacity:.85;max-width:340px;line-height:1.5}
+  .t{font-size:15px;opacity:.92;max-width:340px;line-height:1.5}
   a.b{display:none;margin-top:6px;background:linear-gradient(120deg,#FCD34D,#D97706);color:#0B1437;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:14px}
   .tip{display:none;max-width:340px;font-size:14px;line-height:1.6;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:12px 14px}
   .sp{width:26px;height:26px;border:3px solid rgba(255,255,255,.25);border-top-color:#FCD34D;border-radius:50%;animation:r 1s linear infinite}
   @keyframes r{to{transform:rotate(360deg)}}
-  iframe#app{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
+  iframe#app{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0B1437}
+  .slg{color:#FCD34D;line-height:1.2;font-size:30px;transform:rotate(-4deg);text-shadow:0 2px 12px rgba(0,0,0,.35);margin-bottom:6px;max-width:340px}
+  .slg small{display:block;font-size:.66em;color:#E0E7FF;transform:rotate(2deg);margin-top:2px}
+  .ft{position:absolute;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom));font-size:12px;opacity:.6;line-height:1.55}
 </style>
 </head>
 <body>
 <div class="w" id="w">
+  <div class="slg" id="slg" aria-hidden="true">บ้านหมี่วิทยา<small>ปลอดภัยทุกเวลา</small></div>
   <img src="icon-512.png" alt="U-WEN">
   <div class="t" id="t">กำลังเปิดระบบรายงานเวรประจำวัน…</div>
   <div class="sp" id="sp"></div>
   <a class="b" id="b" href="#">เปิดระบบ U-WEN</a>
   <div class="tip" id="tip"></div>
+  <div class="ft">กลุ่มบริหารกิจการนักเรียน<br>โรงเรียนบ้านหมี่วิทยา</div>
 </div>
 <script>
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) { e = null; } }
+/* 7.14.9 สโลแกน: ใช้ค่าที่ระบบฝากไว้จากการเปิดครั้งก่อน (ตั้งที่เมนู 10 › ทั่วไป) */
+(function () {
+  var el = document.getElementById('slg'), c = null, F = ['Sriracha', 'Charmonman', 'Mali', 'Itim', 'Pattaya'];
+  try { c = JSON.parse(localStorage.getItem('uw_splash') || 'null'); } catch (e) { c = null; }
+  if (c && c.off) { el.style.display = 'none'; return; }
+  var font = c && F.indexOf(c.font) >= 0 ? c.font : 'Sriracha';
+  if (c && c.l1) { el.textContent = String(c.l1).slice(0, 30); if (c.l2) { var sm = document.createElement('small'); sm.textContent = String(c.l2).slice(0, 40); el.appendChild(sm); } }
+  try { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + font + ':wght@400;700&display=swap'; document.head.appendChild(l); } catch (e) { e = null; }
+  el.style.fontFamily = "'" + font + "', system-ui, sans-serif";
+})();
 (function () {
   WEBAPP_URL = String(WEBAPP_URL || '').trim();
   var ok = /^https:\/\/script\.google\.com\/.+\/exec(\?.*)?$/.test(WEBAPP_URL);
@@ -66,7 +81,7 @@ if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.j
   if (!canFrame || /[?&]direct\b/.test(q)) { b.style.display = 'inline-block'; setTimeout(function () { location.replace(WEBAPP_URL); }, 250); return; }
 
   /* ---------- 7.8.2 เปิดระบบภายในแอป โดยไม่ส่งข้อมูลบัญชี Google (แก้ปัญหาหลายบัญชี) ---------- */
-  var KEYS = ['dutyToken', 'dutySess', 'dutyBoot', 'dutyFontScale', 'printSign', 'hotline'], P = 'uw_';
+  var KEYS = ['dutyToken', 'dutySess', 'dutyBoot', 'dutyFontScale', 'printSign', 'hotline', 'splash'], P = 'uw_';
   var ls = { get: function (k) { try { return localStorage.getItem(P + k); } catch (e) { return null; } },
     set: function (k, v) { try { if (v == null) localStorage.removeItem(P + k); else localStorage.setItem(P + k, String(v)); } catch (e) { e = null; } } };
   var f = document.createElement('iframe');
