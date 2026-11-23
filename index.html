@@ -82,6 +82,8 @@ if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.j
 
   /* ---------- 7.8.2 เปิดระบบภายในแอป โดยไม่ส่งข้อมูลบัญชี Google (แก้ปัญหาหลายบัญชี) ---------- */
   var KEYS = ['dutyToken', 'dutySess', 'dutyBoot', 'dutyFontScale', 'printSign', 'hotline', 'splash'], P = 'uw_';
+  /* 7.14.48 ค่าอื่นของเครื่อง (รหัสเข้าเร็ว PIN/ลากเส้น · รหัสเครื่อง · จำชื่อผู้ใช้ · เสียง/เพลง ฯลฯ) ส่งมาเป็น x_<ชื่อ> */
+  var XK = /^x_[A-Za-z0-9_.-]{1,64}$/, okKey = function (k) { return KEYS.indexOf(k) >= 0 || XK.test(String(k)); };
   var ls = { get: function (k) { try { return localStorage.getItem(P + k); } catch (e) { return null; } },
     set: function (k, v) { try { if (v == null) localStorage.removeItem(P + k); else localStorage.setItem(P + k, String(v)); } catch (e) { e = null; } } };
   var f = document.createElement('iframe');
@@ -107,10 +109,11 @@ if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.j
     if (!/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.googleusercontent\.com$/.test(ev.origin) || !ours(ev.source)) return;
     if (d.uwen === 'hello') {
       var items = {}; KEYS.forEach(function (k) { var v = ls.get(k); if (v != null) items[k] = v; });
+      try { for (var i = 0; i < localStorage.length; i++) { var n = localStorage.key(i); if (n && n.indexOf(P + 'x_') === 0) items[n.slice(P.length)] = localStorage.getItem(n); } } catch (e) { e = null; }
       ev.source.postMessage({ uwen: 'data', items: items }, ev.origin);
     } else if (d.uwen === 'ready') {
       w.classList.add('gone');
-    } else if (d.uwen === 'set' && KEYS.indexOf(d.k) >= 0) {
+    } else if (d.uwen === 'set' && okKey(d.k)) {
       ls.set(d.k, d.v == null ? null : String(d.v).slice(0, 200000));
     }
   });
