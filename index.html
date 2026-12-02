@@ -28,6 +28,11 @@
   iframe#app{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0B1437}
   .slg{color:#FCD34D;line-height:1.2;font-size:30px;transform:rotate(-4deg);text-shadow:0 2px 12px rgba(0,0,0,.35);margin-bottom:6px;max-width:340px}
   .slg small{display:block;font-size:.66em;color:#E0E7FF;transform:rotate(2deg);margin-top:2px}
+  .pkx{display:none;margin-top:2px;background:none;border:0;color:#E0E7FF;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:8px}
+  .pkf{display:none;width:76px;height:76px;border-radius:50%;border:2px solid #FCD34D;align-items:center;justify-content:center;color:#FCD34D}
+  #pks{position:fixed;left:0;right:0;bottom:0;z-index:5;display:none;flex-direction:column;align-items:center;gap:10px;background:#fff;color:#0B1437;border-radius:22px 22px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.5);text-align:center}
+  #pks b{font-size:16px}#pks button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:12px 22px;cursor:pointer}
+  #pksGo{background:linear-gradient(120deg,#1E40AF,#0EA5E9);color:#fff;min-width:220px}#pksNo{background:none;color:#475569;text-decoration:underline;font-weight:500!important;padding:6px!important}
   .ft{position:absolute;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom));font-size:12px;opacity:.6;line-height:1.55}
 </style>
 </head>
@@ -37,10 +42,13 @@
   <img src="icon-512.png" alt="U-WEN">
   <div class="t" id="t">กำลังเปิดระบบรายงานเวรประจำวัน…</div>
   <div class="sp" id="sp"></div>
+  <div class="pkf" id="pkf"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 11v3a8 8 0 0 1-1.2 4.2"/><path d="M8.5 6.3A6 6 0 0 1 18 11v1.5"/><path d="M6 11a6 6 0 0 1 .8-3"/><path d="M9 11a3 3 0 0 1 6 0v2a12 12 0 0 1-.9 4.5"/><path d="M6 14.5a14 14 0 0 0 .4 2.5"/><path d="M17.6 16.5a17 17 0 0 0 .4-2"/></svg></div>
   <a class="b" id="b" href="#">เปิดระบบ U-WEN</a>
+  <button type="button" class="pkx" id="pkx">ยกเลิก กลับไปหน้าเข้าสู่ระบบ</button>
   <div class="tip" id="tip"></div>
   <div class="ft">กลุ่มบริหารกิจการนักเรียน<br>โรงเรียนบ้านหมี่วิทยา</div>
 </div>
+<div id="pks" role="dialog" aria-modal="true" aria-label="ยืนยันตัวตนด้วยเครื่อง"><b id="pksT">แตะเพื่อสแกนหน้า / นิ้ว</b><button type="button" id="pksGo">แตะเพื่อสแกน</button><button type="button" id="pksNo">ยกเลิก</button></div>
 <script>
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) { e = null; } }
 /* 7.14.9 สโลแกน: ใช้ค่าที่ระบบฝากไว้จากการเปิดครั้งก่อน (ตั้งที่เมนู 10 › ทั่วไป) */
@@ -61,6 +69,88 @@ if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.j
   b.href = WEBAPP_URL;
   var q = location.search;
 
+  /* ---------- 7.14.70 สแกนหน้า / นิ้ว / รหัสเครื่อง (passkey) ---------- */
+  /* ทำที่หน้านี้ (ชื่อเว็บ = ชื่อโดเมนของหน้าเปิดแอป) เพราะกรอบของ Google ขอสแกนไม่ได้ · ข้อมูลใบหน้า/นิ้วไม่ออกจากเครื่อง ระบบได้เฉพาะลายเซ็น */
+  var PK = window.PublicKeyCredential && navigator.credentials ? window.PublicKeyCredential : null;
+  var pkCan = PK && PK.isUserVerifyingPlatformAuthenticatorAvailable ? PK.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; }) : Promise.resolve(false);
+  var bu = function (v) { var x = String(v || '').replace(/-/g, '+').replace(/_/g, '/'); while (x.length % 4) x += '='; var r = atob(x), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a.buffer; };
+  var ub = function (buf) { var a = new Uint8Array(buf), r = ''; for (var i = 0; i < a.length; i++) r += String.fromCharCode(a[i]); return btoa(r).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  var pkIds = function (l) { return (l || []).slice(0, 10).map(function (id) { return { type: 'public-key', id: bu(id) }; }); };
+  var pkDo = function (op, o) {
+    if (op === 'create') {
+      return navigator.credentials.create({ publicKey: { rp: { name: 'U-WEN', id: location.hostname },
+        user: { id: bu(o.user.id), name: String(o.user.name).slice(0, 60), displayName: String(o.user.displayName || o.user.name).slice(0, 80) },
+        challenge: bu(o.challenge), pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred', requireResidentKey: false },
+        excludeCredentials: pkIds(o.exclude), timeout: 90000, attestation: 'none' } })
+        .then(function (c) { return { id: c.id, clientDataJSON: ub(c.response.clientDataJSON), attestationObject: ub(c.response.attestationObject) }; });
+    }
+    return navigator.credentials.get({ publicKey: { challenge: bu(o.challenge), rpId: location.hostname, allowCredentials: pkIds(o.allow), userVerification: 'required', timeout: 90000 } })
+      .then(function (c) { return { id: c.id, clientDataJSON: ub(c.response.clientDataJSON), authenticatorData: ub(c.response.authenticatorData), signature: ub(c.response.signature) }; });
+  };
+  var pkMsg = function (e) {
+    var n = (e && e.name) || '';
+    return n === 'NotAllowedError' ? 'ยกเลิก หรือหมดเวลาสแกน' : n === 'InvalidStateError' ? 'เครื่องนี้ลงทะเบียนไว้แล้ว' : n === 'NotSupportedError' ? 'เครื่องนี้ไม่รองรับการสแกน' : n === 'SecurityError' ? 'ชื่อเว็บไม่ถูกต้อง กรุณาเปิดจากไอคอน U-WEN' : 'สแกนไม่สำเร็จ' + (n ? ' (' + n + ')' : '');
+  };
+  /* แผ่นด้านล่าง: ใช้เมื่อเครื่องต้องให้แตะที่หน้านี้ก่อนจึงจะสแกนได้ (Safari) */
+  var pks = document.getElementById('pks');
+  var pkSheet = function (op, go, no) {
+    document.getElementById('pksT').textContent = op === 'create' ? 'ยืนยันเพื่อเปิดใช้สแกนกับเครื่องนี้' : 'แตะเพื่อสแกนหน้า / นิ้ว เข้า U-WEN';
+    document.getElementById('pksGo').onclick = function () { pks.style.display = 'none'; go(); };
+    document.getElementById('pksNo').onclick = function () { pks.style.display = 'none'; no(); };
+    pks.style.display = 'flex';
+  };
+  var pkBusy = false;
+  /* ขอสแกน: ถ้าเพิ่งมีการแตะ ทำทันที · ไม่งั้นให้แตะปุ่มที่หน้านี้ก่อน */
+  var pkRun = function (op, opt, done) {
+    if (pkBusy) return done({ ok: false, code: 'busy', msg: 'กำลังสแกนอยู่' });
+    var sheet = false;
+    var go = function () {
+      pkBusy = true; var t0 = Date.now();
+      pkDo(op, opt).then(function (r) { pkBusy = false; done({ ok: true, data: r }); }, function (e) {
+        pkBusy = false;
+        if (e && e.name === 'NotAllowedError' && Date.now() - t0 < 900 && !sheet) { sheet = true; return pkSheet(op, go, function () { done({ ok: false, code: 'NotAllowedError', msg: 'ยกเลิกแล้ว' }); }); }
+        done({ ok: false, code: (e && e.name) || 'Error', msg: pkMsg(e) });
+      });
+    };
+    if (!PK) return done({ ok: false, code: 'NotSupportedError', msg: 'เบราว์เซอร์นี้ไม่รองรับการสแกน' });
+    var ua = navigator.userActivation;
+    if (ua && !ua.isActive) { sheet = true; pkSheet(op, go, function () { done({ ok: false, code: 'NotAllowedError', msg: 'ยกเลิกแล้ว' }); }); } else go();
+  };
+
+  /* แบบพาไปกลับ (iPhone/iPad และเบราว์เซอร์ที่เปิดระบบในหน้านี้ไม่ได้): #pk=<ข้อมูล> → สแกน → กลับเข้าระบบพร้อมผล */
+  if (/^#pk=/.test(location.hash)) {
+    var J = null; try { J = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(4).replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { J = null; }
+    try { history.replaceState(null, '', location.pathname); } catch (e) { e = null; }
+    var back = function (k, v) { location.replace(WEBAPP_URL + (WEBAPP_URL.indexOf('?') < 0 ? '?' : '&') + k + '=' + v); };
+    var fp = document.getElementById('pkf'), x = document.getElementById('pkx');
+    sp.style.display = 'none'; fp.style.display = 'flex'; x.style.display = 'inline-block';
+    x.onclick = function () { back('pkx', '1'); };
+    if (!J || (J.op !== 'get' && J.op !== 'create') || !J.o || !J.o.challenge) { t.textContent = 'ลิงก์สแกนไม่ถูกต้อง'; return; }
+    var cr = J.op === 'create';
+    t.textContent = cr ? 'เปิดใช้สแกนหน้า / นิ้ว กับเครื่องนี้' : 'สแกนหน้า / นิ้ว เพื่อเข้า U-WEN';
+    b.style.display = 'inline-block'; b.textContent = 'แตะเพื่อสแกน'; b.href = '#';
+    var start = function () {
+      b.style.display = 'none'; t.textContent = 'กำลังรอการสแกน…'; tip.style.display = 'none';
+      pkRun(J.op, J.o, function (r) {
+        if (r.ok) { t.textContent = 'สำเร็จ กำลังกลับเข้าระบบ…'; sp.style.display = 'block'; fp.style.display = 'none'; x.style.display = 'none';
+          var pay = btoa(JSON.stringify(r.data)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+          return back(cr ? 'pkr' : 'pkl', pay); }
+        t.textContent = r.msg; b.style.display = 'inline-block'; b.textContent = 'ลองสแกนอีกครั้ง';
+      });
+    };
+    b.onclick = function (ev) { ev.preventDefault(); start(); };
+    return;
+  }
+
+  /* 7.14.70 (ค) ลิงก์จาก LINE: ?go=M03|M04&rq=RQ-xxxx → ส่งต่อเข้าระบบ แล้วลบออกจากแถบที่อยู่ */
+  var DLQ = '';
+  (function () {
+    var m1 = /[?&]go=(M\d{2})(&|$)/.exec(q), m2 = /[?&]rq=(RQ-\d{1,6})(&|$)/.exec(q);
+    if (m1) { DLQ = 'go=' + m1[1] + (m2 ? '&rq=' + m2[1] : ''); try { history.replaceState(null, '', location.pathname); } catch (e) { e = null; } }
+  })();
+  var APP_SRC = DLQ ? WEBAPP_URL + (WEBAPP_URL.indexOf('?') < 0 ? '?' : '&') + DLQ : WEBAPP_URL;
+
   /* ---------- โหมดเพิ่มไอคอน (?add) ---------- */
   if (/[?&]add\b/.test(q)) {
     var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -78,7 +168,7 @@ if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.j
 
   /* ---------- เปิดแบบเดิม (ส่งต่อไป Google) ถ้าเบราว์เซอร์ไม่รองรับ หรือมี ?direct ---------- */
   var canFrame = 'credentialless' in HTMLIFrameElement.prototype;
-  if (!canFrame || /[?&]direct\b/.test(q)) { b.style.display = 'inline-block'; setTimeout(function () { location.replace(WEBAPP_URL); }, 250); return; }
+  if (!canFrame || /[?&]direct\b/.test(q)) { b.style.display = 'inline-block'; b.href = APP_SRC; setTimeout(function () { location.replace(APP_SRC); }, 250); return; }
 
   /* ---------- 7.8.2 เปิดระบบภายในแอป โดยไม่ส่งข้อมูลบัญชี Google (แก้ปัญหาหลายบัญชี) ---------- */
   var KEYS = ['dutyToken', 'dutySess', 'dutyBoot', 'dutyFontScale', 'printSign', 'hotline', 'splash'], P = 'uw_';
@@ -111,6 +201,12 @@ if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.j
       var items = {}; KEYS.forEach(function (k) { var v = ls.get(k); if (v != null) items[k] = v; });
       try { for (var i = 0; i < localStorage.length; i++) { var n = localStorage.key(i); if (n && n.indexOf(P + 'x_') === 0) items[n.slice(P.length)] = localStorage.getItem(n); } } catch (e) { e = null; }
       ev.source.postMessage({ uwen: 'data', items: items }, ev.origin);
+      /* 7.14.70 บอกระบบว่าเครื่องนี้สแกนหน้า/นิ้วได้หรือไม่ */
+      var src0 = ev.source, org0 = ev.origin;
+      pkCan.then(function (c) { try { src0.postMessage({ uwen: 'pkCap', can: !!c, v: '7.14.70' }, org0); } catch (e) { e = null; } });
+    } else if (d.uwen === 'pk' && (d.op === 'create' || d.op === 'get') && d.opt && typeof d.opt === 'object') {
+      var src1 = ev.source, org1 = ev.origin, rid = String(d.rid || '').slice(0, 40);
+      pkRun(d.op, d.opt, function (r) { try { r.uwen = 'pkRes'; r.rid = rid; src1.postMessage(r, org1); } catch (e) { e = null; } });
     } else if (d.uwen === 'ready') {
       w.classList.add('gone');
     } else if (d.uwen === 'set' && okKey(d.k)) {
@@ -120,8 +216,8 @@ if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.j
   /* ระบบรุ่นเก่าที่ไม่ส่งสัญญาณพร้อม: ปิดภาพเปิดแอปหลังโหลดเสร็จ */
   f.addEventListener('load', function () { setTimeout(function () { w.classList.add('gone'); }, 4000); });
   /* โหลดนานผิดปกติ: เสนอปุ่มเปิดแบบเดิม */
-  setTimeout(function () { if (!w.classList.contains('gone')) { b.style.display = 'inline-block'; b.textContent = 'เปิดในเบราว์เซอร์แทน'; b.href = WEBAPP_URL; } }, 15000);
-  f.src = WEBAPP_URL;
+  setTimeout(function () { if (!w.classList.contains('gone')) { b.style.display = 'inline-block'; b.textContent = 'เปิดในเบราว์เซอร์แทน'; b.href = APP_SRC; } }, 15000);
+  f.src = APP_SRC;
   document.body.appendChild(f);
   document.body.appendChild(w);
 })();
